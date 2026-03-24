@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DevQuotes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:ital,wght@0,400;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --accent: #c8f135;
+      --muted: #3a3a3a;
+      --text: #f0f0f0;
+      --sub: #777;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: hidden;
+    }
+
+    /* Subtle grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,241,53,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,241,53,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.3rem 0.8rem;
+      margin-bottom: 2.5rem;
+      opacity: 0.8;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--muted);
+      max-width: 680px;
+      width: 100%;
+      padding: 3rem;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+
+    .card:hover { border-color: var(--accent); }
+
+    .card::before {
+      content: '"';
+      font-family: 'Syne', sans-serif;
+      font-size: 8rem;
+      color: var(--accent);
+      opacity: 0.12;
+      position: absolute;
+      top: -1.5rem;
+      left: 2rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    #quote-text {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.2rem, 3vw, 1.6rem);
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--text);
+      min-height: 5rem;
+      transition: opacity 0.3s ease;
+    }
+
+    #quote-text.fade { opacity: 0; }
+
+    #quote-author {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      transition: opacity 0.3s ease;
+    }
+
+    #quote-author.fade { opacity: 0; }
+
+    .divider {
+      height: 1px;
+      background: var(--muted);
+      margin: 2rem 0;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .counter {
+      font-size: 0.75rem;
+      color: var(--sub);
+      letter-spacing: 0.1em;
+    }
+
+    #new-quote-btn {
+      background: var(--accent);
+      color: #0d0d0d;
+      border: none;
+      padding: 0.75rem 1.8rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    #new-quote-btn:hover {
+      background: #fff;
+      transform: translateY(-2px);
+    }
+
+    #new-quote-btn:active { transform: translateY(0); }
+
+    #new-quote-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .footer {
+      margin-top: 2.5rem;
+      font-size: 0.7rem;
+      color: var(--sub);
+      letter-spacing: 0.1em;
+      text-align: center;
+    }
+
+    .footer span { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div class="badge">// DevQuotes — Node.js + Express</div>
+
+  <div class="card">
+    <p id="quote-text">Loading quote...</p>
+    <p id="quote-author"></p>
+    <div class="divider"></div>
+    <div class="controls">
+      <span class="counter" id="counter">Quote #1</span>
+      <button id="new-quote-btn" onclick="fetchQuote()">Next Quote →</button>
+    </div>
+  </div>
+
+  <p class="footer">Served by <span>Express.js</span> · Containerized with <span>Docker</span></p>
+
+  <script>
+    let count = 0;
+
+    async function fetchQuote() {
+      const textEl = document.getElementById('quote-text');
+      const authorEl = document.getElementById('quote-author');
+      const btn = document.getElementById('new-quote-btn');
+      const counter = document.getElementById('counter');
+
+      btn.disabled = true;
+      textEl.classList.add('fade');
+      authorEl.classList.add('fade');
+
+      await new Promise(r => setTimeout(r, 300));
+
+      try {
+        const res = await fetch('/api/quote');
+        const data = await res.json();
+        count++;
+        textEl.textContent = data.text;
+        authorEl.textContent = '— ' + data.author;
+        counter.textContent = 'Quote #' + count;
+      } catch (e) {
+        textEl.textContent = 'Could not load quote. Is the server running?';
+        authorEl.textContent = '';
+      }
+
+      textEl.classList.remove('fade');
+      authorEl.classList.remove('fade');
+      btn.disabled = false;
+    }
+
+    // Load first quote on page load
+    fetchQuote();
+  </script>
+</body>
+</html>
